@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Consulta Protheus</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --muted: #94a3b8;
+      --text: #f8fafc;
+      --primary: #22c55e;
+      --primary-dark: #16a34a;
+      --danger: #ef4444;
+      --border: #1f2937;
+      --input: #020617;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(160deg, #020617, #0f172a);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .header {
+      margin-bottom: 18px;
+      text-align: center;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 28px;
+    }
+
+    .header p {
+      color: var(--muted);
+      margin-top: 8px;
+      font-size: 14px;
+    }
+
+    .card {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      color: #d1d5db;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: var(--input);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+      margin-bottom: 12px;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+    }
+
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #052e16;
+      background: var(--primary);
+      transition: 0.2s;
+      margin-top: 4px;
+    }
+
+    button:hover {
+      background: var(--primary-dark);
+    }
+
+    .secondary {
+      background: #334155;
+      color: #f8fafc;
+    }
+
+    .secondary:hover {
+      background: #475569;
+    }
+
+    .danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .danger:hover {
+      background: #dc2626;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .status {
+      font-size: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #020617;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      margin-top: 10px;
+      word-break: break-word;
+    }
+
+    .produto {
+      border: 1px solid var(--border);
+      background: #020617;
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 10px;
+    }
+
+    .produto h3 {
+      margin: 0 0 8px 0;
+      font-size: 17px;
+      line-height: 1.3;
+    }
+
+    .produto p {
+      margin: 5px 0;
+      color: #cbd5e1;
+      font-size: 14px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (min-width: 650px) {
+      .row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="header">
+      <h1>Consulta Protheus</h1>
+      <p>Pesquise produtos pelo celular usando sua API protegida.</p>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top:0;">Configuração</h2>
+
+      <label for="apiUrl">Link da API</label>
+      <input id="apiUrl" placeholder="https://seu-link-ngrok.ngrok-free.dev" />
+
+      <label for="apiToken">Token da API</label>
+      <input id="apiToken" type="password" placeholder="Cole aqui o token do arquivo .env" />
+
+      <div class="row">
+        <button onclick="salvarConfiguracao()">Salvar configuração</button>
+        <button class="secondary" onclick="testarConexao()">Testar conexão</button>
+      </div>
+
+      <button class="danger" onclick="limparConfiguracao()">Apagar dados salvos</button>
+
+      <div id="status" class="status">Configure o link da API e o token para começar.</div>
+      <p class="muted">
+        O link e o token ficam salvos somente neste navegador/celular, usando localStorage.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top:0;">Pesquisar produto</h2>
+
+      <label for="busca">Código, descrição ou código de barras</label>
+      <input id="busca" placeholder="Ex: geladeira, TV, 789..." onkeydown="if(event.key==='Enter'){pesquisarProdutos()}" />
+
+      <button onclick="pesquisarProdutos()">Pesquisar</button>
+
+      <div id="resultado"></div>
+    </section>
+  </main>
+
+  <script>
+    const apiUrlInput = document.getElementById("apiUrl");
+    const apiTokenInput = document.getElementById("apiToken");
+    const statusBox = document.getElementById("status");
+    const resultado = document.getElementById("resultado");
+
+    function carregarConfiguracao() {
+      const apiUrl = localStorage.getItem("protheus_api_url") || "";
+      const apiToken = localStorage.getItem("protheus_api_token") || "";
+
+      apiUrlInput.value = apiUrl;
+      apiTokenInput.value = apiToken;
+
+      if (apiUrl && apiToken) {
+        statusBox.textContent = "Configuração carregada. Você já pode pesquisar.";
+      }
+    }
+
+    function normalizarUrl(url) {
+      return url.trim().replace(/\/+$/, "");
+    }
+
+    function getConfig() {
+      const apiUrl = normalizarUrl(apiUrlInput.value);
+      const apiToken = apiTokenInput.value.trim();
+
+      if (!apiUrl) {
+        throw new Error("Informe o link da API.");
+      }
+
+      if (!apiToken) {
+        throw new Error("Informe o token da API.");
+      }
+
+      return { apiUrl, apiToken };
+    }
+
+    function salvarConfiguracao() {
+      try {
+        const { apiUrl, apiToken } = getConfig();
+
+        localStorage.setItem("protheus_api_url", apiUrl);
+        localStorage.setItem("protheus_api_token", apiToken);
+
+        statusBox.textContent = "Configuração salva neste celular/navegador.";
+      } catch (error) {
+        statusBox.textContent = error.message;
+      }
+    }
+
+    function limparConfiguracao() {
+      localStorage.removeItem("protheus_api_url");
+      localStorage.removeItem("protheus_api_token");
+      apiUrlInput.value = "";
+      apiTokenInput.value = "";
+      resultado.innerHTML = "";
+      statusBox.textContent = "Configuração apagada.";
+    }
+
+    async function testarConexao() {
+      try {
+        const { apiUrl, apiToken } = getConfig();
+        statusBox.textContent = "Testando conexão...";
+
+        const response = await fetch(`${apiUrl}/teste-banco`, {
+          method: "GET",
+          headers: {
+            "Authorization": `Bearer ${apiToken}`,
+            "ngrok-skip-browser-warning": "true"
+          }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(JSON.stringify(data));
+        }
+
+        statusBox.textContent = "Conexão OK! API, VPN e banco responderam.";
+      } catch (error) {
+        statusBox.textContent = "Erro ao testar conexão: " + error.message;
+      }
+    }
+
+    async function pesquisarProdutos() {
+      try {
+        const { apiUrl, apiToken } = getConfig();
+        const busca = document.getElementById("busca").value.trim();
+
+        if (busca.length < 2) {
+          resultado.innerHTML = `<div class="status">Digite pelo menos 2 caracteres.</div>`;
+          return;
+        }
+
+        resultado.innerHTML = `<div class="status">Pesquisando...</div>`;
+
+        const response = await fetch(`${apiUrl}/produtos?busca=${encodeURIComponent(busca)}&limite=30`, {
+          method: "GET",
+          headers: {
+            "Authorization": `Bearer ${apiToken}`,
+            "ngrok-skip-browser-warning": "true"
+          }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(JSON.stringify(data));
+        }
+
+        if (!Array.isArray(data) || data.length === 0) {
+          resultado.innerHTML = `<div class="status">Nenhum produto encontrado.</div>`;
+          return;
+        }
+
+        resultado.innerHTML = data.map(produto => `
+          <div class="produto">
+            <h3>${escapeHtml(produto.descricao || "Sem descrição")}</h3>
+            <p><strong>Código:</strong> ${escapeHtml(produto.codigo || "")}</p>
+            <p><strong>Cód. barras:</strong> ${escapeHtml(produto.codigo_barras || "")}</p>
+            <p><strong>Unidade:</strong> ${escapeHtml(produto.unidade || "")}</p>
+            <p><strong>Tipo:</strong> ${escapeHtml(produto.tipo || "")}</p>
+          </div>
+        `).join("");
+
+      } catch (error) {
+        resultado.innerHTML = `<div class="status">Erro na pesquisa: ${escapeHtml(error.message)}</div>`;
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    carregarConfiguracao();
+  </script>
+</body>
+</html>
